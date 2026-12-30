@@ -1,0 +1,616 @@
+[
+  {
+    "id": "c1",
+    "slug": "ghouta-sports-club",
+    "name": {
+      "ar": "نادي الغوطة الرياضي",
+      "en": "Ghouta Sports Club"
+    },
+    "area": "ghouta",
+    "sport": "football",
+    "address": {
+      "ar": "شارع الغوطة الرئيسي، حمص",
+      "en": "Main Ghouta Street, Homs"
+    },
+    "description": {
+      "ar": "نادي تجريبي لكرة القدم يستقبل الناشئين والكبار. التدريب مسائي، والملعب عشبي صناعي. هذه البيانات للعرض فقط.",
+      "en": "Sample football club for youth and adults. Evening sessions on an artificial pitch. This listing is demonstration data."
+    },
+    "phone": "+963944100101",
+    "whatsapp": "963944100101",
+    "priceNote": {
+      "ar": "سعر تجريبي: 150,000 ل.س شهرياً",
+      "en": "Sample price: 150,000 SYP / month"
+    },
+    "featured": true,
+    "published": true,
+    "schedule": [
+      {
+        "day": "sat",
+        "start": "16:00",
+        "end": "18:00",
+        "activity": {
+          "ar": "تدريب ناشئين",
+          "en": "Youth training"
+        }
+      },
+      {
+        "day": "mon",
+        "start": "18:00",
+        "end": "20:00",
+        "activity": {
+          "ar": "فريق الرجال",
+          "en": "Men's team"
+        }
+      },
+      {
+        "day": "wed",
+        "start": "16:00",
+        "end": "18:00",
+        "activity": {
+          "ar": "تدريب ناشئين",
+          "en": "Youth training"
+        }
+      },
+      {
+        "day": "thu",
+        "start": "18:30",
+        "end": "20:30",
+        "activity": {
+          "ar": "مباراة ودية",
+          "en": "Friendly match"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c2",
+    "slug": "inshaat-football-academy",
+    "name": {
+      "ar": "أكاديمية الإنشاءات لكرة القدم",
+      "en": "Inshaat Football Academy"
+    },
+    "area": "inshaat",
+    "sport": "football",
+    "address": {
+      "ar": "حي الإنشاءات، قرب الساحة، حمص",
+      "en": "Inshaat district, near the square, Homs"
+    },
+    "description": {
+      "ar": "أكاديمية تجريبية للأعمار من 8 إلى 16 سنة. التركيز على الأساسيات واللياقة. البيانات وهمية للعرض.",
+      "en": "Sample academy for ages 8 to 16, focused on basics and fitness. Demonstration data only."
+    },
+    "phone": "+963944100102",
+    "whatsapp": "963944100102",
+    "priceNote": {
+      "ar": "سعر تجريبي: 120,000 ل.س شهرياً",
+      "en": "Sample price: 120,000 SYP / month"
+    },
+    "featured": false,
+    "published": true,
+    "schedule": [
+      {
+        "day": "sun",
+        "start": "15:30",
+        "end": "17:00",
+        "activity": {
+          "ar": "فئة 8–12",
+          "en": "Ages 8–12"
+        }
+      },
+      {
+        "day": "tue",
+        "start": "15:30",
+        "end": "17:00",
+        "activity": {
+          "ar": "فئة 8–12",
+          "en": "Ages 8–12"
+        }
+      },
+      {
+        "day": "thu",
+        "start": "16:00",
+        "end": "18:00",
+        "activity": {
+          "ar": "فئة 13–16",
+          "en": "Ages 13–16"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c3",
+    "slug": "al-waer-swim-center",
+    "name": {
+      "ar": "مركز الوعر للسباحة",
+      "en": "Al-Waer Swim Center"
+    },
+    "area": "al-waer",
+    "sport": "swimming",
+    "address": {
+      "ar": "الوعر، شارع المدارس، حمص",
+      "en": "Al-Waer, Schools Street, Homs"
+    },
+    "description": {
+      "ar": "مركز سباحة تجريبي فيه حصص للمبتدئين وتدريب حر. المواعيد منفصلة حسب الفئة. بيانات للعرض.",
+      "en": "Sample swim center with beginner lessons and open practice. Sessions are split by group. Demonstration data."
+    },
+    "phone": "+963944100103",
+    "whatsapp": "963944100103",
+    "priceNote": {
+      "ar": "سعر تجريبي: حصة 25,000 ل.س",
+      "en": "Sample price: 25,000 SYP / session"
+    },
+    "featured": true,
+    "published": true,
+    "schedule": [
+      {
+        "day": "sat",
+        "start": "09:00",
+        "end": "11:00",
+        "activity": {
+          "ar": "مبتدئون",
+          "en": "Beginners"
+        }
+      },
+      {
+        "day": "mon",
+        "start": "17:00",
+        "end": "19:00",
+        "activity": {
+          "ar": "تدريب متقدم",
+          "en": "Advanced training"
+        }
+      },
+      {
+        "day": "wed",
+        "start": "09:00",
+        "end": "12:00",
+        "activity": {
+          "ar": "سباحة حرة",
+          "en": "Open swim"
+        }
+      },
+      {
+        "day": "fri",
+        "start": "10:00",
+        "end": "12:00",
+        "activity": {
+          "ar": "حصص أطفال",
+          "en": "Children's lessons"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c4",
+    "slug": "hamra-basketball",
+    "name": {
+      "ar": "نادي الحمراء لكرة السلة",
+      "en": "Hamra Basketball Club"
+    },
+    "area": "hamra",
+    "sport": "basketball",
+    "address": {
+      "ar": "الحمراء، الصالة المغطاة، حمص",
+      "en": "Hamra indoor hall, Homs"
+    },
+    "description": {
+      "ar": "نادي سلة تجريبي للشباب والسيدات. الصالة مغطاة والتدريب ثلاث مرات أسبوعياً. بيانات وهمية.",
+      "en": "Sample basketball club for youth and women. Indoor hall, three sessions a week. Sample data."
+    },
+    "phone": "+963944100104",
+    "whatsapp": "963944100104",
+    "priceNote": {
+      "ar": "سعر تجريبي: 100,000 ل.س شهرياً",
+      "en": "Sample price: 100,000 SYP / month"
+    },
+    "featured": false,
+    "published": true,
+    "schedule": [
+      {
+        "day": "sun",
+        "start": "18:00",
+        "end": "20:00",
+        "activity": {
+          "ar": "فريق الشباب",
+          "en": "Youth team"
+        }
+      },
+      {
+        "day": "tue",
+        "start": "17:00",
+        "end": "19:00",
+        "activity": {
+          "ar": "فريق السيدات",
+          "en": "Women's team"
+        }
+      },
+      {
+        "day": "thu",
+        "start": "18:00",
+        "end": "20:00",
+        "activity": {
+          "ar": "تدريب مشترك",
+          "en": "Shared training"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c5",
+    "slug": "akrama-martial-arts",
+    "name": {
+      "ar": "أكاديمية العكرمة للفنون القتالية",
+      "en": "Akrama Martial Arts Academy"
+    },
+    "area": "akrama",
+    "sport": "martial-arts",
+    "address": {
+      "ar": "العكرمة، شارع النادي، حمص",
+      "en": "Akrama, Club Street, Homs"
+    },
+    "description": {
+      "ar": "أكاديمية تجريبية للكاراتيه والدفاع عن النفس. حصص للأطفال والكبار. البيانات للعرض فقط.",
+      "en": "Sample academy for karate and self-defense, with classes for children and adults. Demonstration data."
+    },
+    "phone": "+963944100105",
+    "whatsapp": "963944100105",
+    "priceNote": {
+      "ar": "سعر تجريبي: 90,000 ل.س شهرياً",
+      "en": "Sample price: 90,000 SYP / month"
+    },
+    "featured": false,
+    "published": true,
+    "schedule": [
+      {
+        "day": "sat",
+        "start": "16:00",
+        "end": "17:30",
+        "activity": {
+          "ar": "كاراتيه أطفال",
+          "en": "Kids karate"
+        }
+      },
+      {
+        "day": "mon",
+        "start": "18:00",
+        "end": "19:30",
+        "activity": {
+          "ar": "دفاع عن النفس",
+          "en": "Self-defense"
+        }
+      },
+      {
+        "day": "wed",
+        "start": "18:00",
+        "end": "19:30",
+        "activity": {
+          "ar": "كاراتيه كبار",
+          "en": "Adult karate"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c6",
+    "slug": "karm-zeitoun-gym",
+    "name": {
+      "ar": "جيم كرم الزيتون",
+      "en": "Karm al-Zeitoun Gym"
+    },
+    "area": "karm-zeitoun",
+    "sport": "fitness",
+    "address": {
+      "ar": "كرم الزيتون، الطابق الأول، حمص",
+      "en": "Karm al-Zeitoun, first floor, Homs"
+    },
+    "description": {
+      "ar": "صالة لياقة تجريبية فيها أجهزة وتمارين جماعية. الدوام يومي تقريباً. الأسعار والمواعيد وهمية.",
+      "en": "Sample gym with machines and group classes. Open most days. Prices and hours are placeholders."
+    },
+    "phone": "+963944100106",
+    "whatsapp": "963944100106",
+    "priceNote": {
+      "ar": "سعر تجريبي: 80,000 ل.س شهرياً",
+      "en": "Sample price: 80,000 SYP / month"
+    },
+    "featured": false,
+    "published": true,
+    "schedule": [
+      {
+        "day": "sat",
+        "start": "08:00",
+        "end": "21:00",
+        "activity": {
+          "ar": "دوام الصالة",
+          "en": "Gym hours"
+        }
+      },
+      {
+        "day": "sun",
+        "start": "18:00",
+        "end": "19:00",
+        "activity": {
+          "ar": "تمارين جماعية",
+          "en": "Group class"
+        }
+      },
+      {
+        "day": "tue",
+        "start": "18:00",
+        "end": "19:00",
+        "activity": {
+          "ar": "تمارين جماعية",
+          "en": "Group class"
+        }
+      },
+      {
+        "day": "thu",
+        "start": "08:00",
+        "end": "21:00",
+        "activity": {
+          "ar": "دوام الصالة",
+          "en": "Gym hours"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c7",
+    "slug": "baba-amr-volleyball",
+    "name": {
+      "ar": "نادي بابا عمرو للكرة الطائرة",
+      "en": "Baba Amr Volleyball Club"
+    },
+    "area": "baba-amr",
+    "sport": "volleyball",
+    "address": {
+      "ar": "بابا عمرو، الملعب البلدي، حمص",
+      "en": "Baba Amr municipal court, Homs"
+    },
+    "description": {
+      "ar": "نادي طائرة تجريبي يستقبل فرق الهواة. التدريب مسائي والمباريات يوم الجمعة. بيانات للعرض.",
+      "en": "Sample volleyball club for amateur teams. Evening practice, Friday matches. Demonstration data."
+    },
+    "phone": "+963944100107",
+    "whatsapp": "963944100107",
+    "priceNote": {
+      "ar": "سعر تجريبي: 70,000 ل.س شهرياً",
+      "en": "Sample price: 70,000 SYP / month"
+    },
+    "featured": false,
+    "published": true,
+    "schedule": [
+      {
+        "day": "sun",
+        "start": "17:30",
+        "end": "19:30",
+        "activity": {
+          "ar": "تدريب الفريق",
+          "en": "Team practice"
+        }
+      },
+      {
+        "day": "wed",
+        "start": "17:30",
+        "end": "19:30",
+        "activity": {
+          "ar": "تدريب الفريق",
+          "en": "Team practice"
+        }
+      },
+      {
+        "day": "fri",
+        "start": "16:00",
+        "end": "18:00",
+        "activity": {
+          "ar": "مباراة هواة",
+          "en": "Amateur match"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c8",
+    "slug": "city-center-tennis",
+    "name": {
+      "ar": "نادي وسط المدينة للتنس",
+      "en": "City Center Tennis Club"
+    },
+    "area": "city-center",
+    "sport": "tennis",
+    "address": {
+      "ar": "وسط المدينة، الملعب الخارجي، حمص",
+      "en": "City center outdoor court, Homs"
+    },
+    "description": {
+      "ar": "نادي تنس تجريبي بملعبين وحجز حصص فردية. المبتدئون صباحاً والمتقدمون مساءً. بيانات وهمية.",
+      "en": "Sample tennis club with two courts and private lessons. Beginners in the morning, advanced players in the evening. Sample data."
+    },
+    "phone": "+963944100108",
+    "whatsapp": "963944100108",
+    "priceNote": {
+      "ar": "سعر تجريبي: حصة 40,000 ل.س",
+      "en": "Sample price: 40,000 SYP / session"
+    },
+    "featured": true,
+    "published": true,
+    "schedule": [
+      {
+        "day": "sat",
+        "start": "09:00",
+        "end": "11:00",
+        "activity": {
+          "ar": "مبتدئون",
+          "en": "Beginners"
+        }
+      },
+      {
+        "day": "mon",
+        "start": "17:00",
+        "end": "19:00",
+        "activity": {
+          "ar": "حصص فردية",
+          "en": "Private lessons"
+        }
+      },
+      {
+        "day": "thu",
+        "start": "17:00",
+        "end": "19:00",
+        "activity": {
+          "ar": "لاعبون متقدمون",
+          "en": "Advanced players"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c9",
+    "slug": "inshaat-table-tennis",
+    "name": {
+      "ar": "صالة الإنشاءات لتنس الطاولة",
+      "en": "Inshaat Table Tennis Hall"
+    },
+    "area": "inshaat",
+    "sport": "table-tennis",
+    "address": {
+      "ar": "الإنشاءات، الصالة الرياضية، حمص",
+      "en": "Inshaat sports hall, Homs"
+    },
+    "description": {
+      "ar": "صالة تجريبية لتنس الطاولة فيها أربع طاولات وتدريب للناشئين. البيانات للعرض فقط.",
+      "en": "Sample table tennis hall with four tables and youth coaching. Demonstration data only."
+    },
+    "phone": "+963944100109",
+    "whatsapp": "963944100109",
+    "priceNote": {
+      "ar": "سعر تجريبي: 60,000 ل.س شهرياً",
+      "en": "Sample price: 60,000 SYP / month"
+    },
+    "featured": false,
+    "published": true,
+    "schedule": [
+      {
+        "day": "sun",
+        "start": "15:00",
+        "end": "17:00",
+        "activity": {
+          "ar": "ناشئون",
+          "en": "Youth"
+        }
+      },
+      {
+        "day": "tue",
+        "start": "18:00",
+        "end": "20:00",
+        "activity": {
+          "ar": "لعب حر",
+          "en": "Open play"
+        }
+      },
+      {
+        "day": "fri",
+        "start": "11:00",
+        "end": "13:00",
+        "activity": {
+          "ar": "تدريب خاص",
+          "en": "Private coaching"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c10",
+    "slug": "ghouta-fitness-studio",
+    "name": {
+      "ar": "استوديو الغوطة للياقة",
+      "en": "Ghouta Fitness Studio"
+    },
+    "area": "ghouta",
+    "sport": "fitness",
+    "address": {
+      "ar": "الغوطة، شارع الحديقة، حمص",
+      "en": "Ghouta, Garden Street, Homs"
+    },
+    "description": {
+      "ar": "استوديو تجريبي لحصص اللياقة والتمدد. مجموعات صغيرة ومواعيد صباحية ومسائية. بيانات وهمية.",
+      "en": "Sample studio for fitness and stretching. Small groups, morning and evening slots. Sample data."
+    },
+    "phone": "+963944100110",
+    "whatsapp": "963944100110",
+    "priceNote": {
+      "ar": "سعر تجريبي: 110,000 ل.س شهرياً",
+      "en": "Sample price: 110,000 SYP / month"
+    },
+    "featured": false,
+    "published": true,
+    "schedule": [
+      {
+        "day": "sat",
+        "start": "09:00",
+        "end": "10:00",
+        "activity": {
+          "ar": "لياقة صباحية",
+          "en": "Morning fitness"
+        }
+      },
+      {
+        "day": "mon",
+        "start": "18:00",
+        "end": "19:00",
+        "activity": {
+          "ar": "تمدد",
+          "en": "Stretching"
+        }
+      },
+      {
+        "day": "wed",
+        "start": "18:00",
+        "end": "19:00",
+        "activity": {
+          "ar": "لياقة مسائية",
+          "en": "Evening fitness"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c11",
+    "slug": "al-waer-youth-club",
+    "name": {
+      "ar": "نادي الوعر للناشئين",
+      "en": "Al-Waer Youth Club"
+    },
+    "area": "al-waer",
+    "sport": "football",
+    "address": {
+      "ar": "الوعر، الملعب الشرقي، حمص",
+      "en": "Al-Waer east pitch, Homs"
+    },
+    "description": {
+      "ar": "نادي تجريبي قيد المراجعة. يظهر في لوحة الإدارة كمسودة ولا يظهر للزوار.",
+      "en": "Sample club under review. It appears as a draft in the admin panel and stays hidden from visitors."
+    },
+    "phone": "+963944100111",
+    "whatsapp": "963944100111",
+    "priceNote": {
+      "ar": "سعر تجريبي: غير منشور",
+      "en": "Sample price: unpublished"
+    },
+    "featured": false,
+    "published": false,
+    "schedule": [
+      {
+        "day": "tue",
+        "start": "16:00",
+        "end": "17:30",
+        "activity": {
+          "ar": "تدريب ناشئين",
+          "en": "Youth training"
+        }
+      }
+    ]
+  }
+]
