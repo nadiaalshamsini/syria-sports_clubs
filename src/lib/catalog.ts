@@ -53,8 +53,6 @@ export const messages = {
     hero: "لاقِ النادي المناسب في حيّك",
     subtitle:
       "ابحث حسب اللعبة أو المنطقة، شوف المواعيد، وتواصل مباشرة عبر واتساب أو الهاتف.",
-    sample:
-      "بيانات تجريبية للعرض. الأسماء والأسعار والمواعيد غير نهائية إلى أن تُجمع معلومات النوادي الحقيقية.",
     search: "ابحث باسم النادي أو الحي",
     allSports: "كل الألعاب",
     allAreas: "كل المناطق",
@@ -75,7 +73,6 @@ export const messages = {
     step1: "اختَر اللعبة والمنطقة",
     step2: "قارن الوصف والمواعيد",
     step3: "تواصل مع النادي مباشرة",
-    footer: "دليل النوادي الرياضية في حمص. نسخة تجريبية ببيانات وهمية.",
     admin: "لوحة الإدارة",
     clubs: "النوادي",
     sportsCount: "ألعاب",
@@ -87,8 +84,6 @@ export const messages = {
     hero: "Find a club in your neighborhood",
     subtitle:
       "Search by sport or area, check the weekly schedule, and contact the club on WhatsApp or by phone.",
-    sample:
-      "Sample data for demonstration. Names, prices, and schedules are placeholders until real club information is added.",
     search: "Search by club or neighborhood",
     allSports: "All sports",
     allAreas: "All areas",
@@ -109,7 +104,6 @@ export const messages = {
     step1: "Choose a sport and area",
     step2: "Compare the description and schedule",
     step3: "Contact the club directly",
-    footer: "Homs sports club directory. Demo version with sample data.",
     admin: "Admin",
     clubs: "Clubs",
     sportsCount: "sports",

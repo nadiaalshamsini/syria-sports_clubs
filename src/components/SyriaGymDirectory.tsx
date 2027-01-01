@@ -47,7 +47,7 @@ const FAQ_OWNERS = [
 ];
 
 export function SyriaGymDirectory() {
-  const [clubs, setClubs] = useState<ClubItem[]>([]);
+  const [clubs, setClubs] = useState<ClubItem[]>(INITIAL_CLUBS);
   const [dbError, setDbError] = useState<string | null>(null);
   const [loadingClubs, setLoadingClubs] = useState(true);
 
@@ -60,7 +60,6 @@ export function SyriaGymDirectory() {
 
   const [selectedClub, setSelectedClub] = useState<ClubItem | null>(null);
   const [openFaq, setOpenFaq] = useState<string | null>(null);
-
   const [currentUser, setCurrentUser] = useState<string | null>(null);
 
   useEffect(() => {
@@ -68,51 +67,26 @@ export function SyriaGymDirectory() {
       setCurrentUser(localStorage.getItem('syriapass_user'));
     }
   }, []);
-   
-useEffect(() => {
-  let active = true;
 
-  fetchApprovedClubs()
-    .then((rows) => {
-      if (!active) return;
-      if (rows.length === 0) {
-        setDbError('لم يتم العثور على نوادي معتمدة في Supabase (تأكد من status = approved وسياسات RLS).');
-        return;
-      }
-      setDbError(null);
-      setClubs(rows.map(adaptDbClubToLegacy));
-    })
-    .catch((err) => {
-      if (!active) return;
-      setDbError(err?.message || 'فشل الاتصال بقاعدة البيانات');
-    })
-    .finally(() => {
-      if (active) setLoadingClubs(false);
-    });
-
-  return () => {
-    active = false;
-  };
-}, []);
-
-
-
-
-
-
-
+  // useEffect واحد فقط لجلب النوادي المعتمدة من Supabase مع fallback إلى INITIAL_CLUBS
   useEffect(() => {
     let active = true;
 
     fetchApprovedClubs()
       .then((rows) => {
         if (!active) return;
-        if (rows.length > 0) {
-          setClubs(rows.map(adaptDbClubToLegacy));
+        if (rows.length === 0) {
+          setDbError(
+            'لم يتم العثور على نوادي معتمدة في Supabase؛ يتم عرض البيانات الاحتياطية.'
+          );
+          return;
         }
+        setDbError(null);
+        setClubs(rows.map(adaptDbClubToLegacy));
       })
       .catch((err) => {
-        console.error('Failed to load clubs from Supabase, using fallback:', err);
+        if (!active) return;
+        setDbError(err?.message || 'فشل الاتصال بقاعدة البيانات');
       })
       .finally(() => {
         if (active) setLoadingClubs(false);
@@ -128,7 +102,6 @@ useEffect(() => {
     setCurrentUser(null);
   };
 
-  // نموذج الانضمام أسفل الصفحة
   const [partnerMode, setPartnerMode] = useState<'owner' | 'suggest'>('owner');
   const [partnerCity, setPartnerCity] = useState<SyrianCity>('حمص');
   const [partnerForm, setPartnerForm] = useState({
@@ -166,7 +139,14 @@ useEffect(() => {
       }
       return true;
     });
-  }, [clubsInCity, selectedNeighborhood, selectedSport, onlySolar, onlyAC, searchQuery]);
+  }, [
+    clubsInCity,
+    selectedNeighborhood,
+    selectedSport,
+    onlySolar,
+    onlyAC,
+    searchQuery,
+  ]);
 
   const handlePartnerSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -275,11 +255,10 @@ useEffect(() => {
 
         <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            {/* Right Text */}
             <div className="lg:col-span-7">
               <span className="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-3.5 py-1 text-xs font-bold text-rose-400">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" />
-                انطلاقة حمص 🚀 • شبكة نوادي سوريا
+                انطلاقة حمص • شبكة نوادي سوريا
               </span>
 
               <h1 className="mt-5 text-4xl font-extrabold leading-tight sm:text-6xl">
@@ -310,7 +289,6 @@ useEffect(() => {
               </div>
             </div>
 
-            {/* Left Spotlight Card */}
             <div className="lg:col-span-5">
               <div className="relative rounded-3xl border border-white/10 bg-zinc-900/80 p-6 shadow-2xl backdrop-blur-xl">
                 <div className="absolute -left-3 -top-3 rounded-full bg-rose-600 px-3 py-1 text-[11px] font-bold text-white shadow-lg">
@@ -327,15 +305,15 @@ useEffect(() => {
 
                 <div className="mt-5 space-y-2.5 rounded-2xl border border-white/10 bg-black/40 p-4 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-zinc-300">✓ عدد النوادي المتاحة حالياً</span>
+                    <span className="text-zinc-300">عدد النوادي المتاحة حالياً</span>
                     <span className="font-bold text-white">{clubs.length} نوادي</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-zinc-300">✓ التحديث</span>
+                    <span className="text-zinc-300">التحديث</span>
                     <span className="font-bold text-emerald-400">أسبوعي ومباشر</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-zinc-300">✓ الدخول والتنسيق</span>
+                    <span className="text-zinc-300">الدخول والتنسيق</span>
                     <span className="font-bold text-white">عبر واتساب / رمز سريع</span>
                   </div>
                 </div>
@@ -374,7 +352,7 @@ useEffect(() => {
       <section id="network" className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <span className="text-xs font-bold text-rose-500">● الشبكة</span>
+            <span className="text-xs font-bold text-rose-500">الشبكة</span>
             <h2 className="mt-2 text-3xl font-extrabold sm:text-5xl">
               شبكة تُضيء <span className="text-rose-500">سوريا</span>
             </h2>
@@ -394,7 +372,6 @@ useEffect(() => {
               </div>
             </div>
 
-            {/* City pills */}
             <div className="mt-6 flex flex-wrap gap-2">
               {SYRIAN_CITIES.map((city) => {
                 const count = clubs.filter((c) => c.city === city).length;
@@ -429,7 +406,6 @@ useEffect(() => {
             </div>
           </div>
 
-          {/* Stylized glowing city card */}
           <div className="lg:col-span-6">
             <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-zinc-900 to-black p-8 shadow-2xl">
               <div className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-600/25 blur-[80px]" />
@@ -459,7 +435,7 @@ useEffect(() => {
       <section id="clubs" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <span className="text-xs font-bold text-rose-500">● النوادي</span>
+            <span className="text-xs font-bold text-rose-500">النوادي</span>
             <h2 className="mt-1 text-3xl font-extrabold text-white">النوادي الشريكة</h2>
             <p className="mt-1 text-sm text-zinc-400">
               استكشف الصالات حسب المحافظة، الحي، نوع الرياضة، والتجهيزات
@@ -468,7 +444,12 @@ useEffect(() => {
           </div>
         </div>
 
-        {/* Filter Bar */}
+        {dbError && (
+          <div className="mb-6 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200">
+            {dbError}
+          </div>
+        )}
+
         <div className="mb-8 rounded-2xl border border-white/10 bg-zinc-900/70 p-4 backdrop-blur sm:p-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
             <select
@@ -516,7 +497,7 @@ useEffect(() => {
                     : 'border-white/10 bg-black/40 text-zinc-400'
                 }`}
               >
-                ☀️ طاقة شمسية
+                طاقة شمسية
               </button>
               <button
                 onClick={() => setOnlyAC((v) => !v)}
@@ -526,7 +507,7 @@ useEffect(() => {
                     : 'border-white/10 bg-black/40 text-zinc-400'
                 }`}
               >
-                ❄️ تكييف
+                تكييف
               </button>
             </div>
           </div>
@@ -550,7 +531,6 @@ useEffect(() => {
           )}
         </div>
 
-        {/* Empty State or Cards */}
         {clubsInCity.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-rose-500/40 bg-zinc-900/50 p-14 text-center">
             <h3 className="text-2xl font-extrabold text-white">قريباً في {selectedCity}</h3>
@@ -583,11 +563,11 @@ useEffect(() => {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-transparent to-black/30" />
                   <span className="absolute right-3 top-3 rounded-lg bg-black/70 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur">
-                    📍 {AREA_LABELS[club.area] || club.area}
+                    {AREA_LABELS[club.area] || club.area}
                   </span>
                   {club.featured && (
                     <span className="absolute left-3 top-3 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white">
-                      مميز ★
+                      مميز
                     </span>
                   )}
                 </div>
@@ -606,12 +586,12 @@ useEffect(() => {
                   <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold">
                     {club.hasAC && (
                       <span className="rounded-lg bg-sky-500/10 px-2 py-1 text-sky-300">
-                        ❄️ تكييف
+                        تكييف
                       </span>
                     )}
                     {club.hasSolar && (
                       <span className="rounded-lg bg-amber-500/10 px-2 py-1 text-amber-300">
-                        ☀️ طاقة شمسية
+                        طاقة شمسية
                       </span>
                     )}
                   </div>
@@ -650,7 +630,7 @@ useEffect(() => {
 
       {/* ==================== 3 STEPS (01 / 02 / 03) ==================== */}
       <section id="how" className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <span className="text-xs font-bold text-rose-500">● طريقة الاشتراك</span>
+        <span className="text-xs font-bold text-rose-500">طريقة الاشتراك</span>
         <h2 className="mt-2 text-3xl font-extrabold sm:text-5xl">
           من التصفح <span className="text-rose-500">إلى أول تمرين</span>
         </h2>
@@ -689,7 +669,7 @@ useEffect(() => {
       <section id="partner" className="border-y border-white/10 bg-zinc-950/90 py-20">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <span className="text-xs font-bold text-rose-500">● لنُضئ سوريا معاً</span>
+            <span className="text-xs font-bold text-rose-500">لنُضئ سوريا معاً</span>
             <h2 className="mt-3 text-3xl font-extrabold leading-tight sm:text-5xl">
               ناديك ما زال <span className="text-zinc-500">مطفأً</span> على الخريطة؟
             </h2>
@@ -893,16 +873,30 @@ useEffect(() => {
             {selectedClub.schedule && (
               <div className="mt-5 rounded-2xl border border-white/10 bg-black/40 p-4">
                 <h4 className="mb-3 text-xs font-bold text-rose-400">أوقات الدوام</h4>
-                <div className="space-y-1.5 text-xs">
-                  {Object.entries(DAY_LABELS).map(([dayKey, label]) => (
-                    <div key={dayKey} className="flex justify-between text-zinc-300">
-                      <span>{label}</span>
-                      <span>
-                        {(selectedClub.schedule as Record<string, string>)?.[dayKey] ||
-                          'حسب الجدول'}
-                      </span>
-                    </div>
-                  ))}
+                <div className="space-y-2 text-xs">
+                  {Object.entries(DAY_LABELS).map(([dayKey, label]) => {
+                    const value =
+                      (selectedClub.schedule as Record<string, string>)?.[dayKey] ||
+                      'غير محدد';
+                    return (
+                      <div
+                        key={dayKey}
+                        className="flex items-center justify-between border-b border-white/5 pb-1.5 last:border-0 last:pb-0"
+                      >
+                        <span className="font-semibold text-zinc-300">{label}</span>
+                        <span
+                          dir="ltr"
+                          className={
+                            value === 'مغلق'
+                              ? 'font-bold text-rose-400'
+                              : 'text-zinc-100'
+                          }
+                        >
+                          {value}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

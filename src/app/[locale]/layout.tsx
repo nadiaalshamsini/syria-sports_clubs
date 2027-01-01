@@ -18,10 +18,9 @@ export default async function LocaleLayout({
   return (
     <>
       <LocaleHtml locale={locale} />
-      <p className="bg-gold-soft px-4 py-2 text-center text-sm text-pine-deep">
-        {messages[locale].sample}
-      </p>
-      {children}
+      <main className="flex-grow">
+        {children}
+      </main>
       <Footer locale={locale} />
     </>
   );
