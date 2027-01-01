@@ -1,68 +1,148 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AREA_LABELS,
   DAY_LABELS,
   INITIAL_CLUBS,
   SPORT_LABELS,
-  SPORTS_CATEGORIES,
   SYRIA_NEIGHBORHOODS,
   SYRIAN_CITIES,
   type ClubItem,
-  type GenderPolicy,
   type SyrianCity,
 } from '@/data/gyms';
+import { fetchApprovedClubs } from '@/lib/clubs';
+import { adaptDbClubToLegacy } from '@/lib/clubAdapter';
 
-type ActiveTab = 'home' | 'explore' | 'categories' | 'partner';
+const ADMIN_WHATSAPP = '96383108225'; // استبدله برقم الواتساب الخاص بك
 
-const ADMIN_WHATSAPP = '963983108225'; // استبدله برقم واتساب الإدارة
+const FAQ_PLAYERS = [
+  {
+    q: 'كيف يعمل اشتراك النادي الواحد (Syria Pass)؟',
+    a: 'باشتراك شهري واحد يمكنك الدخول إلى أي نادٍ شريك في الشبكة داخل حمص أو باقي المدن المفعّلة بدون الحاجة لاشتراك منفصل في كل صالة.',
+  },
+  {
+    q: 'هل يمكنني الاستفسار عن نادٍ محدد فقط؟',
+    a: 'نعم، يمكنك تصفح الدليل الكامل والتواصل مباشرة مع أي نادٍ عبر زر واتساب لمعرفة أسعاره الفردية وأوقات دوامه.',
+  },
+  {
+    q: 'أين أجد مواعيد كل نادٍ؟',
+    a: 'بمجرد الضغط على زر "التفاصيل والمواعيد" في بطاقة أي نادٍ، ستظهر لك أوقات التدريب الأسبوعية والتجهيزات المتوفرة.',
+  },
+];
 
-const GENDER_BADGE_STYLES: Record<GenderPolicy, string> = {
-  سيدات: 'bg-pink-500/95 text-white',
-  رجال: 'bg-blue-600/95 text-white',
-  'أوقات منفصلة': 'bg-purple-600/95 text-white',
-};
+const FAQ_OWNERS = [
+  {
+    q: 'ما الذي يستفيده النادي من الانضمام؟',
+    a: 'وصول مباشر لمئات المتدربين في مدينتك، وظهور احترافي على خريطة النوادي في سوريا مع إمكانية تفعيل اشتراكات الباقة الموحدة.',
+  },
+  {
+    q: 'هل يلزم تغيير أسعار النادي الأصلية؟',
+    a: 'لا إطلاقاً، يحتفظ النادي بأسعاره واشتراكاته الخاصة كما هي داخل الدليل، وتكون الباقة الموحدة خياراً إضافياً لجذب مشتركين جدد.',
+  },
+  {
+    q: 'ما خطوات الانضمام للشبكة؟',
+    a: 'املأ نموذج "ناديك ما زال مطفأً على الخريطة" بالأسفل، وسيصلك رد مباشر من فريقنا عبر واتساب لتفعيل ناديك.',
+  },
+];
 
 export function SyriaGymDirectory() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('home');
+  const [clubs, setClubs] = useState<ClubItem[]>([]);
+  const [dbError, setDbError] = useState<string | null>(null);
+  const [loadingClubs, setLoadingClubs] = useState(true);
 
-  // فلاتر الاستكشاف
   const [selectedCity, setSelectedCity] = useState<SyrianCity>('حمص');
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<string>('الكل');
   const [selectedSport, setSelectedSport] = useState<string>('الكل');
-  const [selectedGender, setSelectedGender] = useState<'الكل' | GenderPolicy>('الكل');
   const [onlySolar, setOnlySolar] = useState(false);
   const [onlyAC, setOnlyAC] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // نافذة التفاصيل
   const [selectedClub, setSelectedClub] = useState<ClubItem | null>(null);
+  const [openFaq, setOpenFaq] = useState<string | null>(null);
 
-  // نموذج "أضف ناديك"
+  const [currentUser, setCurrentUser] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setCurrentUser(localStorage.getItem('syriapass_user'));
+    }
+  }, []);
+   
+useEffect(() => {
+  let active = true;
+
+  fetchApprovedClubs()
+    .then((rows) => {
+      if (!active) return;
+      if (rows.length === 0) {
+        setDbError('لم يتم العثور على نوادي معتمدة في Supabase (تأكد من status = approved وسياسات RLS).');
+        return;
+      }
+      setDbError(null);
+      setClubs(rows.map(adaptDbClubToLegacy));
+    })
+    .catch((err) => {
+      if (!active) return;
+      setDbError(err?.message || 'فشل الاتصال بقاعدة البيانات');
+    })
+    .finally(() => {
+      if (active) setLoadingClubs(false);
+    });
+
+  return () => {
+    active = false;
+  };
+}, []);
+
+
+
+
+
+
+
+  useEffect(() => {
+    let active = true;
+
+    fetchApprovedClubs()
+      .then((rows) => {
+        if (!active) return;
+        if (rows.length > 0) {
+          setClubs(rows.map(adaptDbClubToLegacy));
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load clubs from Supabase, using fallback:', err);
+      })
+      .finally(() => {
+        if (active) setLoadingClubs(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('syriapass_user');
+    setCurrentUser(null);
+  };
+
+  // نموذج الانضمام أسفل الصفحة
+  const [partnerMode, setPartnerMode] = useState<'owner' | 'suggest'>('owner');
   const [partnerCity, setPartnerCity] = useState<SyrianCity>('حمص');
   const [partnerForm, setPartnerForm] = useState({
-    name: '',
+    clubName: '',
     neighborhood: '',
-    sport: 'fitness',
-    gender: 'رجال' as GenderPolicy,
+    senderName: '',
     phone: '',
-    price: '',
-    hasAC: false,
-    hasSolar: false,
-    notes: '',
   });
 
   const neighborhoods = SYRIA_NEIGHBORHOODS[selectedCity] || [];
 
   const clubsInCity = useMemo(
-    () => INITIAL_CLUBS.filter((club) => club.city === selectedCity),
-    [selectedCity]
-  );
-
-  const featuredClubs = useMemo(
-    () => INITIAL_CLUBS.filter((club) => club.featured).slice(0, 3),
-    []
+    () => clubs.filter((c) => c.city === selectedCity),
+    [clubs, selectedCity]
   );
 
   const filteredClubs = useMemo(() => {
@@ -74,963 +154,770 @@ export function SyriaGymDirectory() {
       if (selectedSport !== 'الكل' && club.sport !== selectedSport) {
         return false;
       }
-      if (selectedGender !== 'الكل' && club.gender !== selectedGender) {
-        return false;
-      }
       if (onlySolar && !club.hasSolar) return false;
       if (onlyAC && !club.hasAC) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
-        const matchesName =
+        const hitName =
           club.name.ar.toLowerCase().includes(q) ||
           club.name.en.toLowerCase().includes(q);
-        const matchesArea = areaAr.toLowerCase().includes(q);
-        const matchesSport = (SPORT_LABELS[club.sport] || club.sport)
-          .toLowerCase()
-          .includes(q);
-        if (!matchesName && !matchesArea && !matchesSport) return false;
+        const hitArea = areaAr.toLowerCase().includes(q);
+        if (!hitName && !hitArea) return false;
       }
       return true;
     });
-  }, [
-    clubsInCity,
-    selectedNeighborhood,
-    selectedSport,
-    selectedGender,
-    onlySolar,
-    onlyAC,
-    searchQuery,
-  ]);
-
-  const handleCityChange = (city: SyrianCity) => {
-    setSelectedCity(city);
-    setSelectedNeighborhood('الكل');
-  };
-
-  const openPartnerForCity = (city: SyrianCity) => {
-    setPartnerCity(city);
-    setActiveTab('partner');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleCategorySelect = (sportId: string, genderFilter?: GenderPolicy) => {
-    setSelectedSport(sportId);
-    setSelectedGender(genderFilter ?? 'الكل');
-    setSelectedCity('حمص');
-    setActiveTab('explore');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleHomeSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setActiveTab('explore');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, [clubsInCity, selectedNeighborhood, selectedSport, onlySolar, onlyAC, searchQuery]);
 
   const handlePartnerSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const message = [
-      'مرحباً، أرغب بإضافة نادي رياضي جديد في دليل نوادي سوريا:',
-      `• اسم النادي: ${partnerForm.name}`,
+    const roleLabel =
+      partnerMode === 'owner' ? 'صاحب نادي (طلب انضمام)' : 'متدرب (اقتراح نادي)';
+    const msg = [
+      'مرحباً، رسالة جديدة من منصة دليل نوادي سوريا:',
+      `• النوع: ${roleLabel}`,
+      `• اسم النادي: ${partnerForm.clubName}`,
       `• المحافظة: ${partnerCity}`,
-      `• الحي / المنطقة: ${partnerForm.neighborhood}`,
-      `• القسم الرياضي: ${SPORT_LABELS[partnerForm.sport] || partnerForm.sport}`,
-      `• الفئة: ${partnerForm.gender}`,
-      `• السعر التقريبي: ${partnerForm.price || 'غير محدد'}`,
-      `• تكييف (AC): ${partnerForm.hasAC ? 'نعم' : 'لا'}`,
-      `• طاقة شمسية / كهرباء: ${partnerForm.hasSolar ? 'نعم' : 'لا'}`,
-      `• رقم التواصل: ${partnerForm.phone}`,
-      partnerForm.notes ? `• ملاحظات إضافية: ${partnerForm.notes}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+      `• الحي/المنطقة: ${partnerForm.neighborhood}`,
+      `• الاسم: ${partnerForm.senderName}`,
+      `• رقم واتساب: ${partnerForm.phone}`,
+    ].join('\n');
 
     window.open(
-      `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(message)}`,
+      `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(msg)}`,
       '_blank'
     );
   };
 
-  const resetFilters = () => {
-    setSelectedNeighborhood('الكل');
-    setSelectedSport('الكل');
-    setSelectedGender('الكل');
-    setOnlySolar(false);
-    setOnlyAC(false);
-    setSearchQuery('');
+  const scrollTo = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
-
-  const renderClubCard = (club: ClubItem) => {
-    const areaAr = AREA_LABELS[club.area] || club.area;
-    return (
-      <article
-        key={club.id}
-        className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md"
-      >
-        {/* 16:9 Image with Overlay Badges */}
-        <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
-          <img
-            src={club.image}
-            alt={club.name.ar}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 via-transparent to-slate-900/20" />
-
-          {/* Neighborhood Badge (Top Right) */}
-          <span className="absolute right-3 top-3 rounded-lg bg-white/95 px-2.5 py-1 text-xs font-medium text-slate-900 shadow-sm backdrop-blur-sm">
-            📍 {areaAr}
-          </span>
-
-          {/* Gender Badge (Top Left) */}
-          <span
-            className={`absolute left-3 top-3 rounded-lg px-2.5 py-1 text-xs font-medium shadow-sm ${GENDER_BADGE_STYLES[club.gender]}`}
-          >
-            {club.gender}
-          </span>
-        </div>
-
-        {/* Card Body */}
-        <div className="flex flex-1 flex-col p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <span className="inline-block rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-                {SPORT_LABELS[club.sport] || club.sport}
-              </span>
-              <h3 className="mt-2 text-lg font-bold text-slate-900">
-                {club.name.ar}
-              </h3>
-            </div>
-          </div>
-
-          <p className="mt-2 line-clamp-2 text-sm text-slate-600">
-            {club.description.ar}
-          </p>
-
-          {/* Price Pill */}
-          <div className="mt-4">
-            <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-800">
-              {club.priceNote.ar}
-            </span>
-          </div>
-
-          {/* Amenity Icons */}
-          <div className="mt-4 flex flex-wrap gap-3 text-xs font-medium text-slate-600">
-            <span
-              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 ${
-                club.hasAC ? 'bg-sky-50 text-sky-700' : 'bg-slate-50 text-slate-400'
-              }`}
-            >
-              ❄️ {club.hasAC ? 'تكييف' : 'بدون تكييف'}
-            </span>
-            <span
-              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 ${
-                club.hasSolar
-                  ? 'bg-amber-50 text-amber-700'
-                  : 'bg-slate-50 text-slate-400'
-              }`}
-            >
-              ☀️ {club.hasSolar ? 'طاقة شمسية' : 'كهرباء نظامية'}
-            </span>
-          </div>
-
-          {/* Actions */}
-          <div className="mt-auto grid grid-cols-2 gap-3 border-t border-slate-100 pt-5">
-            <a
-              href={`https://wa.me/${club.whatsapp}?text=${encodeURIComponent(
-                `مرحباً، وصلت إليكم عبر دليل نوادي سوريا وأرغب بالاستفسار عن الاشتراك في ${club.name.ar}`
-              )}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-center rounded-xl bg-emerald-500 px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-600"
-            >
-              واتساب
-            </a>
-            <button
-              onClick={() => setSelectedClub(club)}
-              className="flex items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold text-slate-800 transition hover:border-slate-900 hover:bg-slate-900 hover:text-white"
-            >
-              التفاصيل والمواعيد
-            </button>
-          </div>
-        </div>
-      </article>
-    );
-  };
-
-  const navItems: { id: ActiveTab; label: string }[] = [
-    { id: 'home', label: 'الرئيسية' },
-    { id: 'explore', label: 'استكشف النوادي' },
-    { id: 'categories', label: 'الأقسام الرياضية' },
-    { id: 'partner', label: 'أضف ناديك' },
-  ];
 
   return (
-    <div dir="rtl" className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Sticky Glassmorphic Navbar */}
-      <nav className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex h-16 items-center justify-between gap-4">
-            {/* Brand */}
-            <button
-              onClick={() => setActiveTab('home')}
-              className="flex items-center gap-3 text-right"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-lg text-emerald-400 shadow-sm">
-                ⚡
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-base font-bold text-slate-900 sm:text-lg">
-                    دليل نوادي سوريا
-                  </span>
-                  <span className="hidden rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 sm:inline-block">
-                    انطلاقة حمص 🚀
-                  </span>
-                </div>
-              </div>
+    <div
+      dir="rtl"
+      className="min-h-screen bg-[#0a0a0c] text-white selection:bg-rose-500 selection:text-white"
+    >
+      {/* ==================== STICKY NAVBAR ==================== */}
+      <nav className="sticky top-0 z-40 border-b border-white/10 bg-[#0a0a0c]/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.9)]" />
+            <span className="text-lg font-extrabold tracking-tight text-white">
+              دليل <span className="text-rose-500">نوادي سوريا</span>
+            </span>
+          </div>
+
+          <div className="hidden items-center gap-6 text-sm font-medium text-zinc-300 md:flex">
+            <button onClick={() => scrollTo('network')} className="hover:text-white">
+              الشبكة
             </button>
-
-            {/* Desktop Navigation Tabs */}
-            <div className="hidden items-center gap-1 md:flex">
-              {navItems.map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className={`rounded-xl px-4 py-2 text-sm font-medium transition ${
-                    activeTab === item.id
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Quick CTA */}
-            <button
-              onClick={() => openPartnerForCity(selectedCity)}
-              className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-600 sm:text-sm"
-            >
-              + سجّل ناديك
+            <button onClick={() => scrollTo('clubs')} className="hover:text-white">
+              النوادي الشريكة
+            </button>
+            <button onClick={() => scrollTo('how')} className="hover:text-white">
+              طريقة الاشتراك
+            </button>
+            <button onClick={() => scrollTo('partner')} className="hover:text-white">
+              انضمام النوادي
+            </button>
+            <button onClick={() => scrollTo('faq')} className="hover:text-white">
+              أسئلة شائعة
             </button>
           </div>
 
-          {/* Mobile Tabs Bar */}
-          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-3 md:hidden">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => {
-                  setActiveTab(item.id);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className={`shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-medium transition ${
-                  activeTab === item.id
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-600'
-                }`}
+          <div className="flex items-center gap-2">
+            {currentUser ? (
+              <>
+                <a
+                  href="/ar/pass"
+                  className="rounded-xl border border-rose-500/30 bg-rose-600/20 px-3.5 py-2 text-xs font-bold text-rose-400 transition hover:bg-rose-600/30 sm:text-sm"
+                >
+                  بطاقة QR
+                </a>
+                <span className="hidden text-xs font-medium text-zinc-300 sm:inline">
+                  أهلاً، {currentUser}
+                </span>
+                <button
+                  onClick={handleLogout}
+                  className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-zinc-300 transition hover:bg-white/10"
+                >
+                  خروج
+                </button>
+              </>
+            ) : (
+              <a
+                href="/ar/login"
+                className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-white/10 sm:text-sm"
               >
-                {item.label}
-              </button>
-            ))}
+                تسجيل الدخول
+              </a>
+            )}
+
+            <button
+              onClick={() => scrollTo('partner')}
+              className="hidden rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-500 sm:inline-block sm:text-sm"
+            >
+              أضف ناديك
+            </button>
           </div>
         </div>
       </nav>
 
-      {/* ==================== TAB 1: HOME ==================== */}
-      {activeTab === 'home' && (
-        <main>
-          {/* Modern Hero Section */}
-          <section className="relative overflow-hidden bg-slate-900 text-white">
-            <img
-              src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1800&q=80"
-              alt="Sports Club Background"
-              className="absolute inset-0 h-full w-full object-cover opacity-25"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/75 to-slate-900/60" />
+      {/* ==================== HERO SECTION ==================== */}
+      <header className="relative overflow-hidden border-b border-white/5">
+        <img
+          src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1800&q=80"
+          alt="Gym Hero"
+          className="absolute inset-0 h-full w-full object-cover opacity-20"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0c] via-[#0a0a0c]/80 to-[#0a0a0c]/60" />
+        <div className="pointer-events-none absolute -top-32 right-0 h-96 w-96 rounded-full bg-rose-600/20 blur-[120px]" />
 
-            <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 md:py-28">
-              <div className="mx-auto max-w-3xl text-center">
-                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-4 py-1.5 text-xs font-medium text-emerald-300">
-                  انطلاقة حمص 🚀 • قريباً في باقي المحافظات
-                </span>
-
-                <h1 className="mt-6 text-3xl font-bold leading-tight sm:text-5xl">
-                  منصّتك الأولى لاكتشاف{' '}
-                  <span className="text-emerald-400">النوادي الرياضية</span> في سوريا
-                </h1>
-
-                <p className="mt-4 text-base text-slate-300 sm:text-lg">
-                  قارن الأسعار، التكييف، الطاقة الشمسية، وأوقات التدريب للنوادي الرياضية في مدينتك، وتواصل معهم مباشرة عبر واتساب.
-                </p>
-
-                {/* Live Search Bar */}
-                <form
-                  onSubmit={handleHomeSearchSubmit}
-                  className="mx-auto mt-8 flex max-w-2xl flex-col gap-3 rounded-2xl bg-white p-2 shadow-xl sm:flex-row"
-                >
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="ابحث باسم النادي، الحي (الوعر، الإنشاءات...) أو الرياضة..."
-                    className="flex-1 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-emerald-500 px-6 py-3 text-sm font-bold text-white transition hover:bg-emerald-600"
-                  >
-                    استكشف النوادي
-                  </button>
-                </form>
-
-                {/* Quick Stats Bar */}
-                <div className="mx-auto mt-10 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3">
-                  <div className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-sm">
-                    <p className="text-xl font-bold text-emerald-400">+30 نادٍ</p>
-                    <p className="mt-1 text-xs text-slate-200">في مدينة حمص وقيد التوسع</p>
-                  </div>
-                  <div className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-sm">
-                    <p className="text-xl font-bold text-white">تحديث أسبوعي</p>
-                    <p className="mt-1 text-xs text-slate-200">للأسعار وأوقات التدريب</p>
-                  </div>
-                  <div className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-sm">
-                    <p className="text-xl font-bold text-emerald-400">مباشر ومجاني</p>
-                    <p className="mt-1 text-xs text-slate-200">تواصل فوري عبر واتساب</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Featured Gyms Section */}
-          <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="text-2xl font-bold text-slate-900">
-                  النوادي المميزة في حمص
-                </h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  مختارات من أبرز الصالات والأكاديميات الرياضية المعتمدة
-                </p>
-              </div>
-              <button
-                onClick={() => setActiveTab('explore')}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 transition hover:border-slate-900 hover:bg-slate-900 hover:text-white"
-              >
-                عرض جميع النوادي ←
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {featuredClubs.map(renderClubCard)}
-            </div>
-          </section>
-
-          {/* 3-Step Visual Guide */}
-          <section className="border-t border-slate-200 bg-white py-16">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <div className="mx-auto mb-12 max-w-2xl text-center">
-                <h2 className="text-2xl font-bold text-slate-900">كيف يعمل الدليل؟</h2>
-                <p className="mt-2 text-sm text-slate-600">
-                  ثلاث خطوات بسيطة للوصول إلى النادي الأنسب لهدفك وميزانيتك
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                {[
-                  {
-                    step: '01',
-                    title: 'اختر المحافظة والحي',
-                    desc: 'حدد منطقتك واستخدم فلاتر الرياضة، الفئة، التكييف والطاقة الشمسية.',
-                  },
-                  {
-                    step: '02',
-                    title: 'قارن التفاصيل والأسعار',
-                    desc: 'اطلع على أوقات التدريب، الأسعار الشهرية، وتجهيزات كل نادي بوضوح.',
-                  },
-                  {
-                    step: '03',
-                    title: 'تواصل مباشرة عبر واتساب',
-                    desc: 'احجز تجربتك الأولى أو استفسر عن العروض بدون أي عمولات أو وسطاء.',
-                  },
-                ].map((item) => (
-                  <div
-                    key={item.step}
-                    className="rounded-2xl border border-slate-200 bg-slate-50 p-6 transition hover:shadow-md"
-                  >
-                    <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-sm font-bold text-emerald-400">
-                      {item.step}
-                    </span>
-                    <h3 className="mt-4 text-lg font-bold text-slate-900">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                      {item.desc}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        </main>
-      )}
-
-      {/* ==================== TAB 2: EXPLORE ==================== */}
-      {activeTab === 'explore' && (
-        <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-          <div className="mb-8">
-            <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
-              استكشف النوادي الرياضية
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              استخدم الفلاتر للوصول إلى النادي المناسب لك في {selectedCity}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Sidebar Filters */}
-            <aside className="lg:col-span-3">
-              <div className="sticky top-24 space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-base font-bold text-slate-900">تصفية النتائج</h2>
-                  <button
-                    onClick={resetFilters}
-                    className="text-xs font-medium text-emerald-600 hover:underline"
-                  >
-                    إعادة ضبط
-                  </button>
-                </div>
-
-                {/* Governorate */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                    المحافظة
-                  </label>
-                  <select
-                    value={selectedCity}
-                    onChange={(e) => handleCityChange(e.target.value as SyrianCity)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-emerald-500 focus:outline-none"
-                  >
-                    {SYRIAN_CITIES.map((city) => (
-                      <option key={city} value={city}>
-                        {city} {SYRIA_NEIGHBORHOODS[city].length === 0 ? '(قريباً)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Search */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                    بحث سريع
-                  </label>
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="اسم النادي أو الحي..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
-                {/* Neighborhood */}
-                {neighborhoods.length > 0 && (
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                      الحي
-                    </label>
-                    <select
-                      value={selectedNeighborhood}
-                      onChange={(e) => setSelectedNeighborhood(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                    >
-                      <option value="الكل">كل الأحياء</option>
-                      {neighborhoods.map((hood) => (
-                        <option key={hood} value={hood}>
-                          {hood}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                {/* Sport Type */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                    نوع الرياضة
-                  </label>
-                  <select
-                    value={selectedSport}
-                    onChange={(e) => setSelectedSport(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                  >
-                    <option value="الكل">كل الرياضات</option>
-                    {Object.entries(SPORT_LABELS).map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Gender */}
-                <div>
-                  <label className="mb-2 block text-xs font-bold text-slate-700">
-                    الفئة
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {(['الكل', 'رجال', 'سيدات', 'أوقات منفصلة'] as const).map((g) => (
-                      <button
-                        key={g}
-                        onClick={() => setSelectedGender(g)}
-                        className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                          selectedGender === g
-                            ? 'bg-slate-900 text-white'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        }`}
-                      >
-                        {g}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Utility Toggles */}
-                <div className="space-y-2.5 border-t border-slate-100 pt-4">
-                  <label className="flex cursor-pointer items-center justify-between text-sm text-slate-700">
-                    <span className="font-medium">☀️ طاقة شمسية / كهرباء</span>
-                    <input
-                      type="checkbox"
-                      checked={onlySolar}
-                      onChange={(e) => setOnlySolar(e.target.checked)}
-                      className="h-4 w-4 accent-emerald-500"
-                    />
-                  </label>
-                  <label className="flex cursor-pointer items-center justify-between text-sm text-slate-700">
-                    <span className="font-medium">❄️ تكييف</span>
-                    <input
-                      type="checkbox"
-                      checked={onlyAC}
-                      onChange={(e) => setOnlyAC(e.target.checked)}
-                      className="h-4 w-4 accent-emerald-500"
-                    />
-                  </label>
-                </div>
-              </div>
-            </aside>
-
-            {/* Results Grid */}
-            <section className="lg:col-span-9">
-              {clubsInCity.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-emerald-300 bg-white p-12 text-center shadow-sm">
-                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-3xl">
-                    🚀
-                  </div>
-                  <h2 className="text-2xl font-bold text-slate-900">
-                    قريباً في {selectedCity}
-                  </h2>
-                  <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
-                    نركز حالياً على تغطية مدينة حمص كمرحلة انطلاق أولى، و{selectedCity} ضمن خطة التوسع القادمة. هل تمتلك نادياً هناك؟
-                  </p>
-                  <button
-                    onClick={() => openPartnerForCity(selectedCity)}
-                    className="mt-6 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-600"
-                  >
-                    سجّل ناديك في {selectedCity}
-                  </button>
-                </div>
-              ) : filteredClubs.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
-                  <h3 className="text-lg font-bold text-slate-900">
-                    لا توجد نوادي مطابقة للفلاتر المختارة
-                  </h3>
-                  <button
-                    onClick={resetFilters}
-                    className="mt-4 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white"
-                  >
-                    عرض جميع نوادي {selectedCity}
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <p className="mb-4 text-sm font-medium text-slate-600">
-                    عرض <span className="font-bold text-slate-900">{filteredClubs.length}</span> نادي في {selectedCity}
-                  </p>
-                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                    {filteredClubs.map(renderClubCard)}
-                  </div>
-                </>
-              )}
-            </section>
-          </div>
-        </main>
-      )}
-
-      {/* ==================== TAB 3: CATEGORIES ==================== */}
-      {activeTab === 'categories' && (
-        <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-          <div className="mb-10 max-w-2xl">
-            <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
-              الأقسام الرياضية
-            </h1>
-            <p className="mt-2 text-sm text-slate-600">
-              اختر رياضتك المفضلة ليتم نقلك مباشرة إلى النوادي المتخصصة بها في حمص
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {SPORTS_CATEGORIES.map((cat) => (
-              <button
-                key={cat.title}
-                onClick={() => handleCategorySelect(cat.id, cat.genderFilter)}
-                className="group relative aspect-video overflow-hidden rounded-2xl border border-slate-200 text-right shadow-sm transition hover:shadow-md"
-              >
-                <img
-                  src={cat.image}
-                  alt={cat.title}
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/30 to-transparent" />
-                <div className="absolute bottom-0 right-0 left-0 p-6">
-                  <h3 className="text-xl font-bold text-white">{cat.title}</h3>
-                  <p className="mt-1 text-xs text-slate-200">{cat.subtitle}</p>
-                  <span className="mt-3 inline-block rounded-lg bg-emerald-500 px-3 py-1 text-xs font-bold text-white">
-                    تصفح النوادي ←
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-        </main>
-      )}
-
-      {/* ==================== TAB 4: PARTNER WITH US ==================== */}
-      {activeTab === 'partner' && (
-        <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            {/* Benefits Column */}
-            <div className="lg:col-span-5">
-              <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-800">
-                مجاني بالكامل لأصحاب النوادي
+        <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            {/* Right Text */}
+            <div className="lg:col-span-7">
+              <span className="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-3.5 py-1 text-xs font-bold text-rose-400">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" />
+                انطلاقة حمص 🚀 • شبكة نوادي سوريا
               </span>
-              <h1 className="mt-4 text-3xl font-bold text-slate-900">
-                أضف ناديك إلى دليل نوادي سوريا
+
+              <h1 className="mt-5 text-4xl font-extrabold leading-tight sm:text-6xl">
+                اشتراك واحد
+                <span className="mt-1 block text-rose-500">كل النوادي</span>
               </h1>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                ساعد الآلاف من الباحثين عن الرياضة في حمص وباقي المحافظات على الوصول إلى ناديك بسهولة وبدون أي عمولات.
+
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-300">
+                تصفح أفضل النوادي الرياضية في <strong className="text-white">حمص</strong>{' '}
+                وتعرّف على أسعارها ومواعيدها وتجهيزاتها، أو اشترك بـ{' '}
+                <strong className="text-white">باقة سوريا باس</strong> للتمرّن في أكثر من
+                نادٍ بالشهر بنفس السعر.
               </p>
 
-              <div className="mt-8 space-y-4">
-                {[
-                  {
-                    title: 'وصول مباشر للعملاء',
-                    desc: 'يتواصل معك المشترك مباشرة عبر رقم الواتساب الخاص بناديك.',
-                  },
-                  {
-                    title: 'عرض احترافي للخدمات',
-                    desc: 'أبرز ميزات ناديك من تكييف، طاقة شمسية، أوقات تدريب، وأسعار.',
-                  },
-                  {
-                    title: 'تغطية مستقبلية لكل سوريا',
-                    desc: 'سجّل الآن من أي محافظة لتكون ضمن الدفعة الأولى عند الإطلاق.',
-                  },
-                ].map((b) => (
-                  <div
-                    key={b.title}
-                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+              <div className="mt-8 flex flex-wrap gap-3">
+                <button
+                  onClick={() => scrollTo('clubs')}
+                  className="rounded-xl bg-rose-600 px-6 py-3.5 text-sm font-bold text-white shadow-[0_0_24px_rgba(225,29,72,0.4)] transition hover:bg-rose-500"
+                >
+                  استكشف النوادي الآن
+                </button>
+                <button
+                  onClick={() => scrollTo('partner')}
+                  className="rounded-xl border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/10"
+                >
+                  اطلب إضافة ناديك
+                </button>
+              </div>
+            </div>
+
+            {/* Left Spotlight Card */}
+            <div className="lg:col-span-5">
+              <div className="relative rounded-3xl border border-white/10 bg-zinc-900/80 p-6 shadow-2xl backdrop-blur-xl">
+                <div className="absolute -left-3 -top-3 rounded-full bg-rose-600 px-3 py-1 text-[11px] font-bold text-white shadow-lg">
+                  ميزة جديدة
+                </div>
+                <p className="text-xs font-bold text-rose-400">باقة Syria Pass الشهرية</p>
+                <h3 className="mt-2 text-2xl font-extrabold text-white">
+                  تدرّب في أي نادٍ شريك بنفس الاشتراك
+                </h3>
+                <p className="mt-2 text-sm text-zinc-400">
+                  بدلاً من تقييد نفسك بصالة واحدة، افتح أبواب كل النوادي الشريكة في حمص
+                  ولاحقاً في باقي المحافظات.
+                </p>
+
+                <div className="mt-5 space-y-2.5 rounded-2xl border border-white/10 bg-black/40 p-4 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-300">✓ عدد النوادي المتاحة حالياً</span>
+                    <span className="font-bold text-white">{clubs.length} نوادي</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-300">✓ التحديث</span>
+                    <span className="font-bold text-emerald-400">أسبوعي ومباشر</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-300">✓ الدخول والتنسيق</span>
+                    <span className="font-bold text-white">عبر واتساب / رمز سريع</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* ==================== MARQUEE TICKER ==================== */}
+      <div className="overflow-hidden border-b border-white/10 bg-zinc-950 py-4">
+        <div className="animate-marquee-rtl flex gap-4">
+          {[...clubs, ...clubs].map((club, idx) => (
+            <div
+              key={`${club.id}-${idx}`}
+              onClick={() => setSelectedClub(club)}
+              className="flex shrink-0 cursor-pointer items-center gap-3 rounded-2xl border border-white/10 bg-zinc-900/90 px-4 py-2.5 transition hover:border-rose-500/50"
+            >
+              <img
+                src={club.image}
+                alt={club.name.ar}
+                className="h-9 w-9 rounded-lg object-cover"
+              />
+              <div>
+                <p className="text-xs font-bold text-white">{club.name.ar}</p>
+                <p className="text-[11px] text-zinc-400">
+                  {club.city} • {AREA_LABELS[club.area] || club.area}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ==================== NETWORK STATS & CITIES ==================== */}
+      <section id="network" className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <span className="text-xs font-bold text-rose-500">● الشبكة</span>
+            <h2 className="mt-2 text-3xl font-extrabold sm:text-5xl">
+              شبكة تُضيء <span className="text-rose-500">سوريا</span>
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-zinc-400">
+              بدأنا الإطلاق من مدينة <strong className="text-white">حمص</strong>، وكلما
+              انضم نادٍ جديد أو فُتحت محافظة جديدة تظهر مباشرة ضمن الدليل.
+            </p>
+
+            <div className="mt-8 grid grid-cols-2 gap-4">
+              <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-5">
+                <p className="text-3xl font-extrabold text-white">{clubs.length}</p>
+                <p className="mt-1 text-xs text-zinc-400">نادٍ شريك في الشبكة</p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-5">
+                <p className="text-3xl font-extrabold text-rose-500">1</p>
+                <p className="mt-1 text-xs text-zinc-400">مدينة مضاءة حالياً (حمص)</p>
+              </div>
+            </div>
+
+            {/* City pills */}
+            <div className="mt-6 flex flex-wrap gap-2">
+              {SYRIAN_CITIES.map((city) => {
+                const count = clubs.filter((c) => c.city === city).length;
+                return (
+                  <button
+                    key={city}
+                    onClick={() => {
+                      setSelectedCity(city);
+                      setSelectedNeighborhood('الكل');
+                      scrollTo('clubs');
+                    }}
+                    className={`flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition ${
+                      selectedCity === city
+                        ? 'border-rose-500 bg-rose-500/20 text-white'
+                        : 'border-white/10 bg-zinc-900 text-zinc-300 hover:border-white/30'
+                    }`}
                   >
-                    <h3 className="text-sm font-bold text-slate-900">✓ {b.title}</h3>
-                    <p className="mt-1 text-xs text-slate-600">{b.desc}</p>
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        count > 0
+                          ? 'bg-rose-500 shadow-[0_0_8px_#f43f5e]'
+                          : 'bg-zinc-600'
+                      }`}
+                    />
+                    {city}
+                    <span className="text-[10px] text-zinc-400">
+                      {count > 0 ? `${count} نوادي` : 'قريباً'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Stylized glowing city card */}
+          <div className="lg:col-span-6">
+            <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-zinc-900 to-black p-8 shadow-2xl">
+              <div className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-600/25 blur-[80px]" />
+              <div className="relative grid grid-cols-2 gap-4 sm:grid-cols-3">
+                {SYRIA_NEIGHBORHOODS['حمص'].map((hood) => (
+                  <div
+                    key={hood}
+                    onClick={() => {
+                      setSelectedCity('حمص');
+                      setSelectedNeighborhood(hood);
+                      scrollTo('clubs');
+                    }}
+                    className="cursor-pointer rounded-2xl border border-white/10 bg-black/50 p-4 text-center transition hover:border-rose-500/60"
+                  >
+                    <span className="mx-auto mb-2 block h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_12px_#f43f5e]" />
+                    <p className="text-xs font-bold text-white">{hood}</p>
+                    <p className="mt-0.5 text-[10px] text-zinc-400">حمص</p>
                   </div>
                 ))}
               </div>
             </div>
+          </div>
+        </div>
+      </section>
 
-            {/* Submission Form */}
-            <div className="lg:col-span-7">
-              <form
-                onSubmit={handlePartnerSubmit}
-                className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+      {/* ==================== CLUBS DIRECTORY & FILTERS ==================== */}
+      <section id="clubs" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div>
+            <span className="text-xs font-bold text-rose-500">● النوادي</span>
+            <h2 className="mt-1 text-3xl font-extrabold text-white">النوادي الشريكة</h2>
+            <p className="mt-1 text-sm text-zinc-400">
+              استكشف الصالات حسب المحافظة، الحي، نوع الرياضة، والتجهيزات
+              {loadingClubs ? ' • جاري التحديث...' : ''}
+            </p>
+          </div>
+        </div>
+
+        {/* Filter Bar */}
+        <div className="mb-8 rounded-2xl border border-white/10 bg-zinc-900/70 p-4 backdrop-blur sm:p-5">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+            <select
+              value={selectedCity}
+              onChange={(e) => {
+                setSelectedCity(e.target.value as SyrianCity);
+                setSelectedNeighborhood('الكل');
+              }}
+              className="rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-sm font-bold text-white focus:border-rose-500 focus:outline-none md:col-span-2"
+            >
+              {SYRIAN_CITIES.map((c) => (
+                <option key={c} value={c}>
+                  {c} {SYRIA_NEIGHBORHOODS[c].length === 0 ? '(قريباً)' : ''}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={selectedSport}
+              onChange={(e) => setSelectedSport(e.target.value)}
+              className="rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-sm font-medium text-white focus:border-rose-500 focus:outline-none md:col-span-3"
+            >
+              <option value="الكل">كل الرياضات</option>
+              {Object.entries(SPORT_LABELS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="ابحث باسم النادي أو الحي..."
+              className="rounded-xl border border-white/10 bg-black/50 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-rose-500 focus:outline-none md:col-span-4"
+            />
+
+            <div className="flex gap-2 md:col-span-3">
+              <button
+                onClick={() => setOnlySolar((v) => !v)}
+                className={`flex-1 rounded-xl border px-2 py-2.5 text-xs font-bold transition ${
+                  onlySolar
+                    ? 'border-amber-500 bg-amber-500/20 text-amber-300'
+                    : 'border-white/10 bg-black/40 text-zinc-400'
+                }`}
               >
-                <h2 className="text-xl font-bold text-slate-900">
-                  بيانات النادي الرياضي
-                </h2>
+                ☀️ طاقة شمسية
+              </button>
+              <button
+                onClick={() => setOnlyAC((v) => !v)}
+                className={`flex-1 rounded-xl border px-2 py-2.5 text-xs font-bold transition ${
+                  onlyAC
+                    ? 'border-sky-500 bg-sky-500/20 text-sky-300'
+                    : 'border-white/10 bg-black/40 text-zinc-400'
+                }`}
+              >
+                ❄️ تكييف
+              </button>
+            </div>
+          </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                      المحافظة *
-                    </label>
-                    <select
-                      value={partnerCity}
-                      onChange={(e) => setPartnerCity(e.target.value as SyrianCity)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium focus:border-emerald-500 focus:outline-none"
-                    >
-                      {SYRIAN_CITIES.map((city) => (
-                        <option key={city} value={city}>
-                          {city}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                      الحي / المنطقة *
-                    </label>
-                    <input
-                      required
-                      value={partnerForm.neighborhood}
-                      onChange={(e) =>
-                        setPartnerForm({ ...partnerForm, neighborhood: e.target.value })
-                      }
-                      placeholder="مثال: الإنشاءات، المزة..."
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
+          {neighborhoods.length > 0 && (
+            <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1">
+              {['الكل', ...neighborhoods].map((hood) => (
+                <button
+                  key={hood}
+                  onClick={() => setSelectedNeighborhood(hood)}
+                  className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                    selectedNeighborhood === hood
+                      ? 'bg-rose-600 text-white'
+                      : 'bg-white/5 text-zinc-300 hover:bg-white/10'
+                  }`}
+                >
+                  {hood}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Empty State or Cards */}
+        {clubsInCity.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-rose-500/40 bg-zinc-900/50 p-14 text-center">
+            <h3 className="text-2xl font-extrabold text-white">قريباً في {selectedCity}</h3>
+            <p className="mx-auto mt-2 max-w-md text-sm text-zinc-400">
+              نركز حالياً على مدينة حمص، و{selectedCity} ضمن خطة التوسع القادمة. سجّل ناديك
+              الآن لتكون من أوائل المنضمين.
+            </p>
+            <button
+              onClick={() => {
+                setPartnerCity(selectedCity);
+                scrollTo('partner');
+              }}
+              className="mt-6 rounded-xl bg-rose-600 px-6 py-3 text-sm font-bold text-white hover:bg-rose-500"
+            >
+              أضف ناديك في {selectedCity}
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredClubs.map((club) => (
+              <article
+                key={club.id}
+                className="group flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-zinc-900/70 transition duration-300 hover:-translate-y-1 hover:border-rose-500/50"
+              >
+                <div className="relative aspect-video overflow-hidden">
+                  <img
+                    src={club.image}
+                    alt={club.name.ar}
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-transparent to-black/30" />
+                  <span className="absolute right-3 top-3 rounded-lg bg-black/70 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur">
+                    📍 {AREA_LABELS[club.area] || club.area}
+                  </span>
+                  {club.featured && (
+                    <span className="absolute left-3 top-3 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white">
+                      مميز ★
+                    </span>
+                  )}
                 </div>
 
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                    اسم النادي *
-                  </label>
+                <div className="flex flex-1 flex-col p-5">
+                  <span className="w-fit rounded-md bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-400">
+                    {SPORT_LABELS[club.sport] || club.sport}
+                  </span>
+                  <h3 className="mt-2.5 text-lg font-extrabold text-white">
+                    {club.name.ar}
+                  </h3>
+                  <p className="mt-1.5 line-clamp-2 text-xs text-zinc-400">
+                    {club.description.ar}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold">
+                    {club.hasAC && (
+                      <span className="rounded-lg bg-sky-500/10 px-2 py-1 text-sky-300">
+                        ❄️ تكييف
+                      </span>
+                    )}
+                    {club.hasSolar && (
+                      <span className="rounded-lg bg-amber-500/10 px-2 py-1 text-amber-300">
+                        ☀️ طاقة شمسية
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-auto pt-5">
+                    <div className="mb-3 border-t border-white/10 pt-3">
+                      <span className="text-xs font-extrabold text-white">
+                        {club.priceNote.ar}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <a
+                        href={`https://wa.me/${club.whatsapp}?text=${encodeURIComponent(
+                          `مرحباً، وصلت إليكم عبر دليل نوادي سوريا وأرغب بالاستفسار عن ${club.name.ar}`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-xl bg-emerald-600 py-2.5 text-center text-xs font-bold text-white transition hover:bg-emerald-500"
+                      >
+                        واتساب
+                      </a>
+                      <button
+                        onClick={() => setSelectedClub(club)}
+                        className="rounded-xl border border-white/15 bg-white/5 py-2.5 text-xs font-bold text-white transition hover:bg-white hover:text-black"
+                      >
+                        التفاصيل والمواعيد
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* ==================== 3 STEPS (01 / 02 / 03) ==================== */}
+      <section id="how" className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+        <span className="text-xs font-bold text-rose-500">● طريقة الاشتراك</span>
+        <h2 className="mt-2 text-3xl font-extrabold sm:text-5xl">
+          من التصفح <span className="text-rose-500">إلى أول تمرين</span>
+        </h2>
+
+        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+          {[
+            {
+              num: '01',
+              title: 'اختر مدينتك وناديك',
+              desc: 'تصفح النوادي المتاحة في حمص وقارن الأسعار، التكييف، والطاقة الشمسية.',
+            },
+            {
+              num: '02',
+              title: 'اختر الاشتراك المناسب',
+              desc: 'اشترك مباشرة في نادٍ واحد أو فعّل باقة النوادي المتعددة في نفس الشهر.',
+            },
+            {
+              num: '03',
+              title: 'ابدأ التمرين فوراً',
+              desc: 'تواصل مباشرة عبر واتساب لتأكيد اشتراكك وبدء تمرينك بدون أي تعقيدات.',
+            },
+          ].map((step) => (
+            <div
+              key={step.num}
+              className="rounded-3xl border border-white/10 bg-zinc-900/60 p-7"
+            >
+              <span className="text-4xl font-extrabold text-zinc-700">{step.num}</span>
+              <h3 className="mt-4 text-lg font-extrabold text-white">{step.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-400">{step.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ==================== PARTNER FORM ==================== */}
+      <section id="partner" className="border-y border-white/10 bg-zinc-950/90 py-20">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <span className="text-xs font-bold text-rose-500">● لنُضئ سوريا معاً</span>
+            <h2 className="mt-3 text-3xl font-extrabold leading-tight sm:text-5xl">
+              ناديك ما زال <span className="text-zinc-500">مطفأً</span> على الخريطة؟
+            </h2>
+            <p className="mt-4 max-w-lg text-sm leading-relaxed text-zinc-400">
+              لأصحاب النوادي الراغبين في الانضمام إلى الشبكة، ولكل من يريد ناديه المفضل
+              ضمنها: يكفي اسم النادي ومكانه، ونتولى نحن التواصل عبر واتساب.
+            </p>
+          </div>
+
+          <div className="lg:col-span-6">
+            <form
+              onSubmit={handlePartnerSubmit}
+              className="rounded-3xl border border-white/10 bg-zinc-900/90 p-6 shadow-2xl sm:p-8"
+            >
+              <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-black/50 p-1">
+                <button
+                  type="button"
+                  onClick={() => setPartnerMode('owner')}
+                  className={`rounded-lg py-2 text-xs font-bold transition ${
+                    partnerMode === 'owner' ? 'bg-zinc-800 text-white' : 'text-zinc-400'
+                  }`}
+                >
+                  لديّ نادي
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPartnerMode('suggest')}
+                  className={`rounded-lg py-2 text-xs font-bold transition ${
+                    partnerMode === 'suggest' ? 'bg-zinc-800 text-white' : 'text-zinc-400'
+                  }`}
+                >
+                  أريد أن يكون ناديي معكم
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <input
+                  required
+                  value={partnerForm.clubName}
+                  onChange={(e) =>
+                    setPartnerForm({ ...partnerForm, clubName: e.target.value })
+                  }
+                  placeholder="اسم النادي"
+                  className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-rose-500 focus:outline-none"
+                />
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <select
+                    value={partnerCity}
+                    onChange={(e) => setPartnerCity(e.target.value as SyrianCity)}
+                    className="rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white focus:border-rose-500 focus:outline-none"
+                  >
+                    {SYRIAN_CITIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
                   <input
                     required
-                    value={partnerForm.name}
+                    value={partnerForm.neighborhood}
                     onChange={(e) =>
-                      setPartnerForm({ ...partnerForm, name: e.target.value })
+                      setPartnerForm({ ...partnerForm, neighborhood: e.target.value })
                     }
-                    placeholder="أدخل الاسم الرسمي للنادي"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                    placeholder="المنطقة أو الحي"
+                    className="rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-rose-500 focus:outline-none"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                      القسم الرياضي
-                    </label>
-                    <select
-                      value={partnerForm.sport}
-                      onChange={(e) =>
-                        setPartnerForm({ ...partnerForm, sport: e.target.value })
-                      }
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                    >
-                      {Object.entries(SPORT_LABELS).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                      الفئة
-                    </label>
-                    <select
-                      value={partnerForm.gender}
-                      onChange={(e) =>
-                        setPartnerForm({
-                          ...partnerForm,
-                          gender: e.target.value as GenderPolicy,
-                        })
-                      }
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                    >
-                      <option value="رجال">رجال</option>
-                      <option value="سيدات">سيدات</option>
-                      <option value="أوقات منفصلة">أوقات منفصلة</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                      رقم التواصل (واتساب) *
-                    </label>
-                    <input
-                      required
-                      value={partnerForm.phone}
-                      onChange={(e) =>
-                        setPartnerForm({ ...partnerForm, phone: e.target.value })
-                      }
-                      placeholder="09xxxxxxxx"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                      السعر الشهري التقريبي
-                    </label>
-                    <input
-                      value={partnerForm.price}
-                      onChange={(e) =>
-                        setPartnerForm({ ...partnerForm, price: e.target.value })
-                      }
-                      placeholder="مثال: 150,000 ل.س"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-6 pt-1 text-sm font-medium text-slate-700">
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={partnerForm.hasAC}
-                      onChange={(e) =>
-                        setPartnerForm({ ...partnerForm, hasAC: e.target.checked })
-                      }
-                      className="h-4 w-4 accent-emerald-500"
-                    />
-                    يوجد تكييف (AC)
-                  </label>
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={partnerForm.hasSolar}
-                      onChange={(e) =>
-                        setPartnerForm({ ...partnerForm, hasSolar: e.target.checked })
-                      }
-                      className="h-4 w-4 accent-emerald-500"
-                    />
-                    يوجد طاقة شمسية / كهرباء
-                  </label>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                    ملاحظات أو أوقات الدوام
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={partnerForm.notes}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <input
+                    required
+                    value={partnerForm.senderName}
                     onChange={(e) =>
-                      setPartnerForm({ ...partnerForm, notes: e.target.value })
+                      setPartnerForm({ ...partnerForm, senderName: e.target.value })
                     }
-                    placeholder="اكتب أي تفاصيل إضافية عن النادي أو العروض..."
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                    placeholder="اسمك"
+                    className="rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-rose-500 focus:outline-none"
+                  />
+                  <input
+                    required
+                    value={partnerForm.phone}
+                    onChange={(e) =>
+                      setPartnerForm({ ...partnerForm, phone: e.target.value })
+                    }
+                    placeholder="رقم واتساب (09xx xxx xxx)"
+                    className="rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-rose-500 focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-emerald-500 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-600"
+                  className="w-full rounded-xl bg-rose-600 py-3.5 text-sm font-bold text-white shadow-[0_0_24px_rgba(225,29,72,0.35)] transition hover:bg-rose-500"
                 >
-                  إرسال بيانات النادي عبر WhatsApp
+                  إرسال طلب الانضمام عبر WhatsApp
                 </button>
-              </form>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== FAQ ==================== */}
+      <section id="faq" className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+          <div>
+            <h3 className="mb-4 text-lg font-extrabold text-white">أسئلة المتدربين</h3>
+            <div className="space-y-3">
+              {FAQ_PLAYERS.map((item, i) => {
+                const key = `p-${i}`;
+                const isOpen = openFaq === key;
+                return (
+                  <div
+                    key={key}
+                    className="rounded-2xl border border-white/10 bg-zinc-900/60 p-4"
+                  >
+                    <button
+                      onClick={() => setOpenFaq(isOpen ? null : key)}
+                      className="flex w-full items-center justify-between text-right text-sm font-bold text-white"
+                    >
+                      <span>{item.q}</span>
+                      <span className="text-rose-500">{isOpen ? '−' : '+'}</span>
+                    </button>
+                    {isOpen && (
+                      <p className="mt-2.5 text-xs leading-relaxed text-zinc-400">
+                        {item.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
-        </main>
-      )}
 
-      {/* Footer */}
-      <footer className="mt-16 border-t border-slate-200 bg-white py-8 text-center">
-        <p className="text-sm font-bold text-slate-900">
-          دليل نوادي سوريا | انطلاقة حمص 🚀
-        </p>
-        <p className="mt-1 text-xs text-slate-500">
-          © {new Date().getFullYear()} — جميع الحقوق محفوظة
-        </p>
-      </footer>
+          <div>
+            <h3 className="mb-4 text-lg font-extrabold text-white">أسئلة أصحاب النوادي</h3>
+            <div className="space-y-3">
+              {FAQ_OWNERS.map((item, i) => {
+                const key = `o-${i}`;
+                const isOpen = openFaq === key;
+                return (
+                  <div
+                    key={key}
+                    className="rounded-2xl border border-white/10 bg-zinc-900/60 p-4"
+                  >
+                    <button
+                      onClick={() => setOpenFaq(isOpen ? null : key)}
+                      className="flex w-full items-center justify-between text-right text-sm font-bold text-white"
+                    >
+                      <span>{item.q}</span>
+                      <span className="text-rose-500">{isOpen ? '−' : '+'}</span>
+                    </button>
+                    {isOpen && (
+                      <p className="mt-2.5 text-xs leading-relaxed text-zinc-400">
+                        {item.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
 
-      {/* Rich Details Modal */}
+      {/* ==================== CLUB DETAILS MODAL ==================== */}
       {selectedClub && (
         <div
           onClick={() => setSelectedClub(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-white/15 bg-zinc-900 p-6 shadow-2xl"
           >
-            <div className="relative aspect-video w-full">
-              <img
-                src={selectedClub.image}
-                alt={selectedClub.name.ar}
-                className="h-full w-full object-cover"
-              />
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="text-2xl font-extrabold text-white">
+                  {selectedClub.name.ar}
+                </h3>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {selectedClub.city} • {AREA_LABELS[selectedClub.area] || selectedClub.area}
+                </p>
+              </div>
               <button
                 onClick={() => setSelectedClub(null)}
-                className="absolute left-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-sm font-bold text-slate-900 shadow"
+                className="rounded-xl border border-white/15 px-3 py-1.5 text-xs font-bold text-zinc-300 hover:bg-white/10"
               >
-                ✕
+                إغلاق
               </button>
-              <span
-                className={`absolute right-4 top-4 rounded-lg px-3 py-1 text-xs font-medium shadow ${GENDER_BADGE_STYLES[selectedClub.gender]}`}
-              >
-                {selectedClub.gender}
-              </span>
             </div>
 
-            <div className="p-6">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-xl font-bold text-slate-900">
-                    {selectedClub.name.ar}
-                  </h3>
-                  <p className="mt-1 text-xs text-slate-500">
-                    📍 {selectedClub.address.ar}
-                  </p>
+            <img
+              src={selectedClub.image}
+              alt={selectedClub.name.ar}
+              className="mt-4 aspect-video w-full rounded-2xl object-cover"
+            />
+
+            <p className="mt-4 text-sm text-zinc-300">{selectedClub.description.ar}</p>
+
+            {selectedClub.schedule && (
+              <div className="mt-5 rounded-2xl border border-white/10 bg-black/40 p-4">
+                <h4 className="mb-3 text-xs font-bold text-rose-400">أوقات الدوام</h4>
+                <div className="space-y-1.5 text-xs">
+                  {Object.entries(DAY_LABELS).map(([dayKey, label]) => (
+                    <div key={dayKey} className="flex justify-between text-zinc-300">
+                      <span>{label}</span>
+                      <span>
+                        {(selectedClub.schedule as Record<string, string>)?.[dayKey] ||
+                          'حسب الجدول'}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-800">
-                  {selectedClub.priceNote.ar}
-                </span>
               </div>
+            )}
 
-              <p className="mt-4 text-sm leading-relaxed text-slate-700">
-                {selectedClub.description.ar}
-              </p>
-
-              {/* Schedule */}
-              {selectedClub.schedule.length > 0 && (
-                <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <h4 className="mb-3 text-xs font-bold text-slate-900">
-                    أوقات التدريب والدوام
-                  </h4>
-                  <div className="space-y-2 text-xs">
-                    {selectedClub.schedule.map((slot, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-between text-slate-700"
-                      >
-                        <span className="font-medium">
-                          {DAY_LABELS[slot.day] || slot.day}: {slot.activity.ar}
-                        </span>
-                        <span className="font-bold text-slate-900">
-                          {slot.start} – {slot.end}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="mt-6 flex gap-3">
-                <a
-                  href={`https://wa.me/${selectedClub.whatsapp}?text=${encodeURIComponent(
-                    `مرحباً، أرغب بالاستفسار عن الاشتراك في ${selectedClub.name.ar}`
-                  )}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex-1 rounded-xl bg-emerald-500 py-3 text-center text-sm font-bold text-white transition hover:bg-emerald-600"
-                >
-                  تواصل عبر WhatsApp
-                </a>
-                <a
-                  href={`tel:${selectedClub.phone}`}
-                  className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50"
-                >
-                  اتصال
-                </a>
-              </div>
+            <div className="mt-6 flex gap-3">
+              <a
+                href={`https://wa.me/${selectedClub.whatsapp}?text=${encodeURIComponent(
+                  `مرحباً، أرغب بالاستفسار عن ${selectedClub.name.ar}`
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 rounded-xl bg-emerald-600 py-3 text-center text-sm font-bold text-white hover:bg-emerald-500"
+              >
+                تواصل عبر واتساب
+              </a>
             </div>
           </div>
         </div>
